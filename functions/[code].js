@@ -64,7 +64,7 @@ export async function onRequestGet(context) {
                 <h1 class="text-4xl mb-4">🗑️</h1>
                 <h2 class="text-xl font-bold text-gray-800 mb-2">链接不存在或已过期</h2>
                 <p class="text-gray-600 mb-6">您访问的短链接可能已经超过了设定的有效期。</p>
-                <a href="/" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">返回首页生成新链接</a>
+         <!--       <a href="/" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">返回首页生成新链接</a>  -->
             </div>
         </body>
         </html>`;
