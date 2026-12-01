@@ -2,16 +2,55 @@ export async function onRequestGet(context) {
     const { params, env } = context;
     const code = params.code;
 
-    // 从 KV 中获取长链接
-    const longUrl = await env.LINKS.get(code);
+    // 从 KV 中获取数据
+    const rawData = await env.LINKS.get(code);
 
-    if (longUrl) {
-        // 如果找到，执行 302 临时重定向
-        // 注意：这里一定要用 302 而不是 301。因为 301 会被浏览器永久缓存，导致"过期失效"功能在同一个浏览器上不起作用。
-        return Response.redirect(longUrl, 302);
+    if (rawData) {
+        let longUrl = rawData;
+        let isMasked = false;
+
+        // 尝试解析 JSON 数据（兼容以前直接存字符串的老数据）
+        try {
+            const parsedData = JSON.parse(rawData);
+            longUrl = parsedData.url;
+            isMasked = parsedData.mask;
+        } catch (e) {
+            // 如果解析失败，说明是以前生成的老链接，默认不隐藏直接跳转
+            isMasked = false;
+        }
+
+        // 分支 1：如果用户勾选了“隐藏真实链接”
+        if (isMasked) {
+            const maskHtml = `
+            <!DOCTYPE html>
+            <html lang="zh-CN">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+                <title>正在加载...</title>
+                <style>
+                    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #f3f4f6; }
+                    iframe { width: 100%; height: 100%; border: none; display: block; }
+                </style>
+            </head>
+            <body>
+                <iframe src="${longUrl}" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            </body>
+            </html>`;
+
+            return new Response(maskHtml, {
+                status: 200,
+                headers: { 'Content-Type': 'text/html;charset=UTF-8' }
+            });
+        } 
+        // 分支 2：如果未勾选，执行常规的 302 跳转
+        else {
+            return Response.redirect(longUrl, 302);
+        }
+
     } else {
-        // 如果没找到（或者已过期被自动销毁）
-        const html = `
+        // 如果没找到（或者已过期），显示 404 页面
+        const errorHtml = `
         <!DOCTYPE html>
         <html lang="zh-CN">
         <head>
@@ -30,7 +69,7 @@ export async function onRequestGet(context) {
         </body>
         </html>`;
         
-        return new Response(html, {
+        return new Response(errorHtml, {
             status: 404,
             headers: { 'Content-Type': 'text/html;charset=UTF-8' }
         });
