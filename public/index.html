@@ -10,7 +10,7 @@
     <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
         <h1 class="text-2xl font-bold text-center mb-6 text-gray-800">🔗 短链接生成器</h1>
         
-        <form id="shortenForm" class="space-y-4">
+        <form id="shortenForm" class="space-y-5">
             <div>
                 <label class="block text-sm font-medium text-gray-700">输入长链接</label>
                 <input type="url" id="longUrl" required placeholder="https://example.com/very/long/url" 
@@ -28,6 +28,17 @@
                 </select>
             </div>
 
+            <!-- 新增：是否隐藏真实链接的选项 -->
+            <div class="flex items-start bg-gray-50 p-3 rounded-md border border-gray-200">
+                <div class="flex items-center h-5">
+                    <input id="maskUrl" type="checkbox" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded cursor-pointer">
+                </div>
+                <div class="ml-3 text-sm">
+                    <label for="maskUrl" class="font-medium text-gray-700 cursor-pointer">隐藏真实长链接</label>
+                    <p class="text-gray-500 text-xs mt-1">开启后访问时地址栏保持短链接不变。注意：部分大型网站（如百度、淘宝等）因安全策略可能无法在此模式下显示。</p>
+                </div>
+            </div>
+
             <button type="submit" id="submitBtn" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                 生成短链接
             </button>
@@ -39,7 +50,7 @@
                 <p class="text-sm text-green-800 mb-1">生成成功！您的短链接：</p>
                 <div class="flex items-center justify-between bg-white px-3 py-2 rounded border">
                     <a id="shortUrlLink" href="#" target="_blank" class="text-indigo-600 font-medium truncate mr-2"></a>
-                    <button onclick="copyUrl()" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-800 py-1 px-2 rounded">复制</button>
+                    <button onclick="copyUrl()" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-800 py-1 px-2 rounded shrink-0">复制</button>
                 </div>
             </div>
         </div>
@@ -53,6 +64,8 @@
             e.preventDefault();
             const longUrl = document.getElementById('longUrl').value;
             const ttl = parseInt(document.getElementById('ttl').value);
+            const mask = document.getElementById('maskUrl').checked; // 获取勾选状态
+            
             const btn = document.getElementById('submitBtn');
             const resultDiv = document.getElementById('result');
             const errorDiv = document.getElementById('error');
@@ -66,7 +79,8 @@
                 const response = await fetch('/api/shorten', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: longUrl, ttl: ttl })
+                    // 将 mask 状态一起发送给后端
+                    body: JSON.stringify({ url: longUrl, ttl: ttl, mask: mask })
                 });
 
                 const data = await response.json();
