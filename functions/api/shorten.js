@@ -1,4 +1,3 @@
-// 生成随机短码 (6位字母数字组合)
 function generateShortCode(length = 6) {
     const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let result = '';
@@ -13,7 +12,7 @@ export async function onRequestPost(context) {
 
     try {
         const body = await request.json();
-        const { url, ttl } = body;
+        const { url, ttl, mask } = body; // 新增接收 mask 参数
 
         // 1. 验证 URL 是否合法
         try {
@@ -25,21 +24,24 @@ export async function onRequestPost(context) {
             });
         }
 
-        // 2. 生成短码（简单起见，这里不做冲突检测，6位62进制有560亿种组合，极难冲突）
+        // 2. 生成短码
         const code = generateShortCode();
 
-        // 3. 存入 Cloudflare KV
-        // 注意：env.LINKS 是我们在 Cloudflare 后台绑定的 KV 命名空间变量名
+        // 3. 将长链接和是否隐藏的配置打包成 JSON 字符串
+        const dataToStore = JSON.stringify({
+            url: url,
+            mask: Boolean(mask)
+        });
+
+        // 4. 存入 Cloudflare KV
         if (ttl && ttl > 0) {
-            // Cloudflare KV 要求 expirationTtl 最小为 60 秒
             const validTtl = Math.max(ttl, 60);
-            await env.LINKS.put(code, url, { expirationTtl: validTtl });
+            await env.LINKS.put(code, dataToStore, { expirationTtl: validTtl });
         } else {
-            // 永久有效
-            await env.LINKS.put(code, url);
+            await env.LINKS.put(code, dataToStore);
         }
 
-        // 4. 返回结果
+        // 5. 返回结果
         return new Response(JSON.stringify({ code }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' }
